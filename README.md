@@ -1,85 +1,54 @@
-# Landslide Prediction
-PyTorch implementation of deep learning based landslide prediction using U-Net architecture in convolution neural network.
+# Landslide Segmentation with U-Net
 
-<p align="center">
-  <img src="utils/results.gif" alt="monodepth">
-  <img src="utils/training_metrics_50.png" alt="monodepth">
-  <img src="utils/training_metrics_70.png" alt="monodepth">
-</p>
+A PyTorch U-Net that predicts pixel-level landslide masks from 14-channel multispectral satellite imagery. The repository includes a trained PyTorch checkpoint, a training and evaluation pipeline, and HDF5 batch inference.
 
-**Landslide Prediction model with multi-spectral satellite(14 channels) imagery.**
+![Example segmentation output](utils/results.gif)
 
----
+## Install
 
-## Requirements
-This code was tested with Python 3.12.7, PyTorch with CUDA drivers downloaded and Microsoft Windows 25H2.  
-Training takes about **1-2 hours** with the default parameters (50 epochs, batch size 32, learning rate 1e-4) on a standard GPU-enabled machine.
+From the repository root, create a Python virtual environment with `python -m venv .venv`. Activate it with `.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` on macOS or Linux. Then run:
 
-## I just want to try it on an image!
-There is a test mode in `landslide_main.py` which allows you to quickly run the model on test data. Make sure you have a trained model in the `models/` directory.
-```powershell
-python src/landslide_main.py --mode test --data_path "path/to/dataset" --model_path "models/unet_landslide_torch.pth"
+```bash
+python -m pip install -r requirements.txt
 ```
 
-## Data
-The model expects HDF5 (`.h5`) files containing multi-spectral images (14 channels) and binary masks.
-The dataset should be organized as follows:
+The project was originally tested with Python 3.12 and CUDA on Windows. The code selects CUDA when PyTorch detects it.
+
+## Dataset
+
+Point `--data_path` at the folder that directly contains `TrainData` and `TestData`. In the original layout, this is the `archive` directory.
+
 ```text
-Dataset/
-└── archive/
-    ├── TrainData/
-    │   ├── img/
-    │   └── mask/
-    └── TestData/
-        └── img/
-```
-You can find the specific data splits in the [filenames](utils/filenames) folder. To generate or refresh these splits, run:
-```powershell
-python utils/generate_filenames.py
+archive/
+  TrainData/
+    img/   # .h5 files with the img dataset
+    mask/  # matching .h5 files with the mask dataset
+  TestData/
+    img/   # .h5 files with the img dataset
 ```
 
-## Training
-The model's dataloader expects a data folder path as well as the generated filename lists.
-```powershell
-python src/landslide_main.py --mode train --data_path "path/to/dataset" --epochs 50 --batch_size 32 --learning_rate 1e-4
-```
-You can continue training by loading a checkpoint:
-```powershell
-python src/landslide_main.py --mode train --data_path "path/to/dataset" --checkpoint_path "models/unet_landslide_torch.pth"
-```
+Images must have 14 channels in height × width × channels order. For a custom training split, place matching image and mask filenames in `train.txt` and `val.txt`, one per line, and pass their directory with `--filenames_dir`. The repository includes example splits in [utils/filenames](utils/filenames).
 
-## Testing
-To generate predictions on the test set, use the `test` mode. The network will output `.h5` masks in the specified output directory.
-```powershell
-python src/landslide_main.py --mode test --data_path "path/to/dataset" --model_path "models/unet_landslide_torch.pth" --output_path "predictions"
+## Predict, train, and evaluate
+
+Run these commands from the repository root. Replace `path/to/archive` with the dataset directory. Train a checkpoint for the current Attention U-Net first. The historical checkpoint `models/unet_landslide_torch.pth` was produced by a different architecture.
+
+```bash
+python src/landslide_main.py --mode train --data_path "path/to/archive" --model_path models/local-training.pth
+python src/landslide_main.py --mode test --data_path "path/to/archive" --model_path models/local-training.pth --output_path predictions
+python utils/evaluate.py --data_path "path/to/archive" --model_path models/local-training.pth
 ```
 
-## Evaluation
-To calculate detailed metrics (Precision, Recall, F1-Score) on the validation split, run:
-```powershell
-python utils/evaluate.py --data_path "path/to/dataset" --model_path "models/unet_landslide_torch.pth"
-```
+Test mode applies test-time augmentation and writes one HDF5 file with a `mask` dataset per test image. Evaluation runs on the labeled validation split. Training defaults to 50 epochs and accepts `--checkpoint_path` to resume from existing weights.
 
-## Models
-Our pre-trained model is available directly in the `models/` directory.
-All our models were trained for 50 epochs, 128x128 resolution and a batch size of 32, please see our project details for more information.
-We used HDF5 format for both images and masks during training.
+## Architecture
 
-Here are the models available:
-* `unet_landslide_torch.pth`: Our main model trained on the landslide dataset.
+| Module | Role |
+| --- | --- |
+| [src/landslide_dataloader.py](src/landslide_dataloader.py) | Loads HDF5 image and mask pairs, normalizes imagery, and applies optional training augmentation |
+| [src/landslide_model.py](src/landslide_model.py) | Defines a U-Net with a 14-channel input and one-channel output |
+| [src/landslide_trainer.py](src/landslide_trainer.py) | Runs training and validation |
+| [src/landslide_main.py](src/landslide_main.py) | Provides training and batch prediction commands |
+| [utils/evaluate.py](utils/evaluate.py) | Reports validation metrics, including precision, recall, and F1 |
 
-## Project Structure
-- `src/`: Core source code
-  - `landslide_dataloader.py`: Custom dataset for loading HDF5 images and masks.
-  - `landslide_model.py`: U-Net model architecture.
-  - `landslide_trainer.py`: Training and validation epoch logic.
-  - `landslide_main.py`: Main script for training and testing.
-- `utils/`: Toolbox and helper scripts
-  - `filenames/`: Text files listing training and validation file names.
-  - `metrics.py`: Loss functions and performance metrics.
-  - `evaluate.py`: Script for detailed model evaluation.
-- `models/`: Directory to store trained model weights.
-- `predictions/`: Directory to store prediction results.
-
-## License
-This project is licensed under the terms provided in the [LICENSE](LICENSE) file.
+See the [license](LICENSE) for terms.

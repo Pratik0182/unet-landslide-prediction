@@ -41,7 +41,7 @@ def train(args):
     
     if args.checkpoint_path and os.path.exists(args.checkpoint_path):
         print(f"loading checkpoint from {args.checkpoint_path}")
-        model.load_state_dict(torch.load(args.checkpoint_path))
+        model.load_state_dict(torch.load(args.checkpoint_path, map_location=device))
 
     loss_fn = BCEDiceLoss()
     optimizer = optim.Adam(model.parameters(), lr=args.learning_rate)
@@ -127,7 +127,7 @@ def test(args):
     if not os.path.exists(args.model_path):
         print(f"error: model file {args.model_path} not found.")
         return
-    model.load_state_dict(torch.load(args.model_path))
+    model.load_state_dict(torch.load(args.model_path, map_location=device))
     model.eval()
 
     #run predictions with TTA on test data

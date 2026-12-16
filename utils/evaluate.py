@@ -29,7 +29,7 @@ def evaluate(args):
     if not os.path.exists(args.model_path):
         print(f"error: model file {args.model_path} not found.")
         return
-    model.load_state_dict(torch.load(args.model_path))
+    model.load_state_dict(torch.load(args.model_path, map_location=device))
     model.eval()
 
     print(f"evaluating model on {len(dataset)} validation samples...")
