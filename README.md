@@ -4,6 +4,13 @@ A PyTorch U-Net that predicts pixel-level landslide masks from 14-channel multis
 
 ![Example segmentation output](utils/results.gif)
 
+## Features
+
+- 14-channel multi-spectral HDF5 data loader with normalization and training-time augmentation.
+- PyTorch `UNet` segmentation model outputting pixel-level landslide masks.
+- CLI pipeline for training, evaluation (precision, recall, F1), and test-time augmentation inference.
+- Interactive web interface entry point in [src/landslide_app.py](src/landslide_app.py).
+
 ## Install
 
 From the repository root, create a Python virtual environment with `python -m venv .venv`. Activate it with `.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` on macOS or Linux. Then run:
@@ -29,7 +36,7 @@ archive/
 
 Images must have 14 channels in height × width × channels order. For a custom training split, place matching image and mask filenames in `train.txt` and `val.txt`, one per line, and pass their directory with `--filenames_dir`. The repository includes example splits in [utils/filenames](utils/filenames).
 
-## Predict, train, and evaluate
+## Usage
 
 Run these commands from the repository root. Replace `path/to/archive` with the dataset directory. Train a checkpoint for the current Attention U-Net first. The historical checkpoint `models/unet_landslide_torch.pth` was produced by a different architecture.
 
@@ -40,6 +47,20 @@ python utils/evaluate.py --data_path "path/to/archive" --model_path models/local
 ```
 
 Test mode applies test-time augmentation and writes one HDF5 file with a `mask` dataset per test image. Evaluation runs on the labeled validation split. Training defaults to 50 epochs and accepts `--checkpoint_path` to resume from existing weights.
+
+## CLI and Model API
+
+- `src/landslide_main.py` accepts `--mode {train,test}`, `--data_path`, `--filenames_dir`, `--model_path`, `--output_path`, `--checkpoint_path`, `--epochs`, `--batch_size`, and `--learning_rate`.
+- `src/landslide_model.py` exposes `UNet(in_channels=14, out_channels=1)` for downstream PyTorch integration.
+
+## Testing and Verification
+
+Check the CLI flags and verify the model instantiation locally:
+
+```bash
+python src/landslide_main.py --help
+python -c "import torch; from src.landslide_model import UNet; m = UNet(14, 1); print(m(torch.zeros(1, 14, 128, 128)).shape)"
+```
 
 ## Architecture
 
