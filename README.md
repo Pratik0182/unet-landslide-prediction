@@ -55,11 +55,11 @@ Test mode applies test-time augmentation and writes one HDF5 file with a `mask` 
 
 ## Testing and Verification
 
-Check the CLI flags and verify the model instantiation locally:
+Run the unit tests for data loading, metrics, model forward/backward passes, and TTA inference:
 
 ```bash
+python -m pytest -v
 python src/landslide_main.py --help
-python -c "import torch; from src.landslide_model import UNet; m = UNet(14, 1); print(m(torch.zeros(1, 14, 128, 128)).shape)"
 ```
 
 ## Architecture
