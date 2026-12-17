@@ -8,10 +8,11 @@ import torch.optim as optim
 from torch.utils.data import DataLoader
 import sys
 
-#adding the project root to sys.path
+# adding the project root and src dir to sys.path
+sys.path.append(os.path.dirname(__file__))
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-from landslide_dataloader import LandslideDataset
+from landslide_dataloader import LandslideDataset, normalize_image
 from landslide_model import UNet
 from landslide_trainer import train_one_epoch, validate_one_epoch
 from utils.metrics import BCEDiceLoss
@@ -24,7 +25,9 @@ def train(args):
     train_img_path = os.path.join(args.data_path, "TrainData", "img")
     train_mask_path = os.path.join(args.data_path, "TrainData", "mask")
     
-    os.makedirs(os.path.dirname(args.model_path), exist_ok=True)
+    model_dir = os.path.dirname(args.model_path)
+    if model_dir:
+        os.makedirs(model_dir, exist_ok=True)
 
     #prepare data loaders using filenames from utils/filenames/
     train_filenames = os.path.join(args.filenames_dir, "train.txt")
@@ -139,12 +142,7 @@ def test(args):
         with h5py.File(path, "r") as f:
             image = f["img"][:]
 
-        #normalize
-        min_val, max_val = image.min(), image.max()
-        if max_val > min_val:
-            image = (image - min_val) / (max_val - min_val)
-        else:
-            image = np.zeros_like(image)
+        image = normalize_image(image)
 
         input_tensor = torch.from_numpy(image).float().permute(2, 0, 1).unsqueeze(0)
 
